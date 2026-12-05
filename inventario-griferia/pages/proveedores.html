@@ -6,11 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Proveedores - RKA Sistema de Inventario</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
 
   <link rel="stylesheet" href="../assets/css/variables.css" />
   <link rel="stylesheet" href="../assets/css/base.css" />
@@ -61,7 +57,7 @@
         </button>
         <div class="user-profile-wrapper">
           <button class="user-profile" id="userProfileBtn" title="Menú de usuario">
-            <img src="https://ui-avatars.com/api/?name=Usuario&background=0D6EFD&color=fff" alt="Avatar" class="user-profile__avatar" id="userAvatar" />
+            <img src="data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2232%22%20fill%3D%22%230D6EFD%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2252%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Inter%2CArial%2Csans-serif%22%20font-size%3D%2224%22%20font-weight%3D%22700%22%3EU%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Avatar" class="user-profile__avatar" id="userAvatar" />
             <span class="user-profile__name" id="lblUserName">Administrador</span>
             <i class="bi bi-chevron-down user-profile__chevron"></i>
           </button>
@@ -96,12 +92,12 @@
               <table class="table">
                 <thead>
                   <tr>
-                    <th class="text-left" style="width: 220px;">Nombre</th>
-                    <th class="text-left" style="width: 180px;">Contacto</th>
-                    <th class="text-center font-mono" style="width: 140px;">Teléfono</th>
-                    <th class="text-left" style="width: 200px;">Email</th>
+                    <th class="text-left col-w-220">Nombre</th>
+                    <th class="text-left col-w-180">Contacto</th>
+                    <th class="text-center font-mono col-w-140">Teléfono</th>
+                    <th class="text-left col-w-200">Email</th>
                     <th class="text-left">Dirección</th>
-                    <th class="text-center" style="width: 100px;">Acciones</th>
+                    <th class="text-center col-w-100">Acciones</th>
                   </tr>
                 </thead>
                 <tbody id="proveedoresTableBody"></tbody>
@@ -119,7 +115,7 @@
         <h3 class="modal__title" id="modalProveedorTitulo">Nuevo Proveedor</h3>
         <button class="modal__close" id="modalProveedorCerrar" title="Cerrar">&times;</button>
       </header>
-      <form id="formProveedor">
+      <form method="POST" id="formProveedor">
         <div class="modal__body">
           <div class="form-grid">
             <div class="form-group">

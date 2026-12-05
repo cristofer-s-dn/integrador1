@@ -47,13 +47,11 @@ import { IndustrialToast } from "../core/industrial-ui.js";
         // Ocultar todas las vistas
         document.querySelectorAll(".reporte-vista").forEach((v) => {
           v.classList.remove("is-active");
-          v.style.display = "none";
         });
 
         // Mostrar la vista seleccionada
         const vista = document.getElementById(`vista${capitalize(tipoReporteActual)}`);
         if (vista) {
-          vista.style.display = "flex";
           vista.classList.add("is-active");
         }
 

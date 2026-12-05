@@ -50,7 +50,15 @@ export class LayoutManager {
     if (this.lblUserEmail) this.lblUserEmail.textContent = correo;
 
     if (this.userAvatar) {
-      this.userAvatar.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(nombre)}&background=0D6EFD&color=fff&bold=true`;
+      const initials = nombre
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w.charAt(0).toUpperCase())
+        .join("") || "U";
+      const safeInitials = initials.replace(/[^A-Z0-9]/g, "") || "U";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#0D6EFD"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">${safeInitials}</text></svg>`;
+      this.userAvatar.src = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
       this.userAvatar.alt = `Avatar de ${nombre}`;
     }
   }

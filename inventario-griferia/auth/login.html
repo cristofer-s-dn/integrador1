@@ -7,10 +7,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Iniciar Sesión - RKA Sistema de Inventario</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
 
   <link rel="stylesheet" href="../assets/css/variables.css" />
   <link rel="stylesheet" href="../assets/css/base.css" />
@@ -52,7 +49,7 @@
           <p class="auth-card__subtitle">Ingresa tus credenciales para acceder al sistema</p>
         </header>
 
-        <form id="loginForm" class="auth-form" novalidate>
+        <form id="loginForm" class="auth-form" method="POST" novalidate>
           <div class="form-group">
             <label for="inputUsuario">Correo Institucional o Usuario</label>
             <div class="input-wrapper">

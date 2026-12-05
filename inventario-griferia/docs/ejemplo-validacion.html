@@ -5,28 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ejemplo - Validación en tiempo real | RKA</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
 
   <link rel="stylesheet" href="../assets/css/variables.css" />
   <link rel="stylesheet" href="../assets/css/base.css" />
   <link rel="stylesheet" href="../assets/css/components.css" />
   <link rel="stylesheet" href="../assets/css/utilities.css" />
-
-  <style>
-    .demo-wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
-    .demo-note { background: #f8f9fa; border: 1px solid var(--gray-200); border-radius: var(--border-radius-md); padding: 1rem 1.15rem; font-size: .9rem; line-height: 1.6; margin-bottom: 1.5rem; }
-    .demo-note code { background: #eef1f5; padding: .1rem .35rem; border-radius: 4px; font-size: .85em; }
-    .demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.15rem; }
-    .demo-result { margin-top: 1.5rem; padding: 1rem 1.15rem; border-radius: var(--border-radius-md); background: rgba(25, 135, 84, .08); color: #0f5132; border: 1px solid rgba(25, 135, 84, .25); font-size: .92rem; display: none; }
-    .demo-result.is-visible { display: block; }
-    .demo-rule { font-size: .75rem; font-weight: 600; color: var(--gray-600); margin-top: .35rem; }
-  </style>
+  <link rel="stylesheet" href="../assets/css/ejemplo-validacion.css" />
 </head>
 <body>
   <main class="demo-wrap">
-    <h1 style="font-size: 1.5rem; margin-bottom: .35rem;">Validación estricta en tiempo real</h1>
-    <p style="color: var(--gray-600); margin-bottom: 1.25rem;">
+    <h1 class="demo-title">Validación estricta en tiempo real</h1>
+    <p class="demo-subtitle">
       Demostración del módulo <strong>input-guard.js</strong> aplicado con los atributos
       <code>data-type="string"</code>, <code>data-type="int"</code>, <code>data-type="double"</code>,
       <code>data-type="email"</code> y <code>data-type="identifier"</code>.
@@ -42,7 +32,7 @@
       El pegado de texto también se filtra automáticamente.
       <br /><br />
       Reglas:
-      <ul style="margin: .5rem 0 0 1.1rem;">
+      <ul class="demo-rules-list">
         <li><code>data-type="string"</code> → solo letras (á, é, í, ó, ú, ñ, Ñ) y espacios simples.</li>
         <li><code>data-type="int"</code> → solo dígitos enteros positivos (0-9).</li>
         <li><code>data-type="double"</code> → solo dígitos y un único punto decimal.</li>
@@ -53,7 +43,7 @@
       </ul>
     </div>
 
-    <form id="formDemo" novalidate>
+    <form id="formDemo" method="POST" novalidate>
       <div class="demo-grid">
         <div class="form-group">
           <label class="form-label" for="demoNombres">Nombres (string)</label>
@@ -165,40 +155,6 @@
 
   <!-- Guardián de validación: se auto-inicializa al importarse -->
   <script type="module" src="../assets/js/core/input-guard.js"></script>
-
-  <script type="module">
-    const form = document.getElementById("formDemo");
-    const result = document.getElementById("demoResult");
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-
-      const data = Object.fromEntries(new FormData(form).entries());
-      const incompletos = Object.entries(data).filter(([, v]) => !String(v).trim());
-
-      if (incompletos.length) {
-        result.classList.add("is-visible");
-        result.style.background = "rgba(220,53,69,.08)";
-        result.style.color = "#842029";
-        result.style.borderColor = "rgba(220,53,69,.25)";
-        result.innerHTML = "<strong>Campos obligatorios vacíos:</strong> " +
-          incompletos.map(([k]) => k).join(", ");
-        return;
-      }
-
-      result.classList.add("is-visible");
-      result.style.background = "rgba(25,135,84,.08)";
-      result.style.color = "#0f5132";
-      result.style.borderColor = "rgba(25,135,84,.25)";
-      result.innerHTML =
-        "<strong>Registro válido:</strong><br />" +
-        `Nombres: ${data.nombres}<br />` +
-        `Apellidos: ${data.apellidos}<br />` +
-        `Cantidad: ${data.cantidad}<br />` +
-        `Precio: S/ ${data.precio}<br />` +
-        `Usuario o Correo: ${data.identificador}<br />` +
-        `Correo: ${data.correo}`;
-    });
-  </script>
+  <script type="module" src="../assets/js/modules/ejemplo-validacion.js"></script>
 </body>
 </html>

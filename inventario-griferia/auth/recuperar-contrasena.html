@@ -7,10 +7,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Recuperar Contraseña - RKA Sistema de Inventario</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
 
   <link rel="stylesheet" href="../assets/css/variables.css" />
   <link rel="stylesheet" href="../assets/css/base.css" />
@@ -37,7 +34,7 @@
       </ol>
 
       <section class="auth-step" id="stepBuscarCuenta">
-        <form id="formBuscarCuenta" class="auth-form" novalidate>
+        <form id="formBuscarCuenta" class="auth-form" method="POST" novalidate>
           <div class="form-group">
             <label for="inputBuscarCuenta">Usuario o Correo electrónico</label>
             <div class="input-wrapper">
@@ -64,7 +61,7 @@
             <p class="auth-info-box__text">Usuario: <strong id="lblUsuarioRecuperacion">-</strong> | Correo: <strong id="lblCorreoRecuperacion">-</strong></p>
           </div>
         </div>
-        <form id="formVerificarIdentidad" class="auth-form" novalidate>
+        <form id="formVerificarIdentidad" class="auth-form" method="POST" novalidate>
           <div class="form-group">
             <label for="lblPreguntaSeguridad">Pregunta de seguridad</label>
             <input type="text" id="lblPreguntaSeguridad" class="form-control" readonly disabled />
@@ -96,7 +93,7 @@
             <p class="auth-info-box__text">Ahora puedes establecer una nueva contraseña</p>
           </div>
         </div>
-        <form id="formNuevaContrasena" class="auth-form" novalidate>
+        <form id="formNuevaContrasena" class="auth-form" method="POST" novalidate>
           <div class="form-group">
             <label for="inputNuevaContrasena">Nueva contraseña</label>
             <div class="input-wrapper has-action">

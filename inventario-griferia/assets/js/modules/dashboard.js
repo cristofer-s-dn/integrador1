@@ -106,7 +106,7 @@ import { LayoutManager } from "../core/layout.js";
               <p class="alerta-item__title">${p.nombre || "Sin nombre"}</p>
               <p class="alerta-item__meta">Stock actual: ${p.stock ?? 0} unid. (Mínimo: ${p.stockMinimo ?? 5})</p>
             </div>
-            <a href="./productos.html#productos" class="badge badge--danger" style="text-decoration:none; align-self:center;">Urgente</a>
+            <a href="./productos.html#productos" class="badge badge--danger no-underline align-self-center">Urgente</a>
           </div>`;
       })
       .join("");

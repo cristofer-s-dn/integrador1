@@ -119,7 +119,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
             </td>
             <td class="text-center"><span class="badge ${badgeClass}">${badgeLabel}</span></td>
             <td class="text-center">
-              <div class="btn-group" style="display:inline-flex; gap: 4px;">
+              <div class="btn-group btn-group-inline">
                 <button class="btn btn-sm btn-outline" data-action="adjust" data-id="${p.id}" title="Ajustar Stock"><i class="bi bi-arrow-left-right"></i></button>
                 <button class="btn btn-sm btn-outline" data-action="view" data-id="${p.id}" title="Ver Detalles"><i class="bi bi-eye"></i></button>
               </div>

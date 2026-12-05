@@ -47,6 +47,20 @@
 }
 .spin { animation: spin 1s linear infinite; }
 
+.no-underline { text-decoration: none !important; }
+.align-self-center { align-self: center !important; }
+.btn-group-inline { display: inline-flex !important; gap: 4px !important; }
+
+.col-w-100 { width: 100px; }
+.col-w-110 { width: 110px; }
+.col-w-120 { width: 120px; }
+.col-w-130 { width: 130px; }
+.col-w-140 { width: 140px; }
+.col-w-160 { width: 160px; }
+.col-w-180 { width: 180px; }
+.col-w-200 { width: 200px; }
+.col-w-220 { width: 220px; }
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
