@@ -234,3 +234,27 @@
 .reporte-vista.is-active {
   display: flex;
 }
+
+@media print {
+  .sidebar,
+  .sidebar-backdrop,
+  .topbar,
+  .filters-bar,
+  .reportes-panel {
+    display: none !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+
+  .reportes-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #dee2e6 !important;
+  }
+}

@@ -159,5 +159,10 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
   modalClienteCerrar?.addEventListener("click", closeModal);
   btnCancelarCliente?.addEventListener("click", closeModal);
 
+  document.addEventListener("dataUpdated", () => {
+    appData = AppCore.getStoredAppData();
+    renderClientes();
+  });
+
   renderClientes();
 })();

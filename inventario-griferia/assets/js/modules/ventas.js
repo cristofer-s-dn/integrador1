@@ -1,11 +1,13 @@
 import { AppCore } from "../core/app-core.js";
 import { LayoutManager } from "../core/layout.js";
+import { AuthService } from "../auth/auth-core.js";
 import { Validations } from "../core/validations.js";
 import { IndustrialToast } from "../core/industrial-ui.js";
 
 (function initVentasModule() {
   const appCore = new AppCore();
   const layoutManager = new LayoutManager();
+  const authService = new AuthService();
 
   appCore.initAuthGuard();
   layoutManager.init();
@@ -35,11 +37,11 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   // Derivación de ventas desde movimientos de salida + productos
   // ---------------------------------------------------------------
   function getVentas() {
-    return appData.movimientos
+    return (appData.movimientos || [])
       .filter((m) => m.tipo === "salida")
       .map((m) => {
-        const producto = appData.productos.find((p) => p.id === m.productoId);
-        const precio = Number(producto?.precio) || 0;
+        const producto = (appData.productos || []).find((p) => String(p.id) === String(m.productoId));
+        const precio = Number(producto?.precio ?? producto?.precio_venta ?? producto?.precioVenta ?? 0);
         const cantidad = Number(m.cantidad) || 0;
         return {
           id: m.id,
@@ -47,39 +49,69 @@ import { IndustrialToast } from "../core/industrial-ui.js";
           producto: producto?.nombre || "N/A",
           cantidad,
           monto: cantidad * precio,
-          cliente: "Cliente General",
-          metodoPago: "Efectivo",
-          estado: "Completado",
+          cliente: m.cliente || "Cliente General",
+          metodoPago: m.metodoPago || "Efectivo",
+          estado: m.estado || "Completado",
         };
       })
       .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+  }
+
+  function getReferenceDate(ventas) {
+    const now = new Date();
+    const mesActualInicio = new Date(now.getFullYear(), now.getMonth(), 1);
+    const mesActualFin = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const hasCurrentMonth = ventas.some((v) => {
+      const f = new Date(v.fecha);
+      return !Number.isNaN(f.getTime()) && f >= mesActualInicio && f < mesActualFin;
+    });
+    if (!hasCurrentMonth && ventas.length > 0) {
+      const latest = new Date(ventas[0].fecha);
+      if (!Number.isNaN(latest.getTime())) {
+        return { refDate: latest, isFallback: true };
+      }
+    }
+    return { refDate: now, isFallback: false };
   }
 
   // ---------------------------------------------------------------
   // KPIs calculados desde datos reales
   // ---------------------------------------------------------------
   function calcularKPIs(ventas) {
-    const now = new Date();
-    const hoy = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const semana = new Date(hoy);
-    semana.setDate(semana.getDate() - 7);
-    const mes = new Date(now.getFullYear(), now.getMonth(), 1);
+    const { refDate, isFallback } = getReferenceDate(ventas);
+    const diaInicio = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+    const diaFin = new Date(diaInicio);
+    diaFin.setDate(diaFin.getDate() + 1);
 
-    const ventasHoy = ventas.filter((v) => new Date(v.fecha) >= hoy);
-    const ventasSemana = ventas.filter((v) => new Date(v.fecha) >= semana);
-    const ventasMes = ventas.filter((v) => new Date(v.fecha) >= mes);
+    const semanaInicio = new Date(diaInicio);
+    semanaInicio.setDate(semanaInicio.getDate() - 6);
+    const semanaAnteriorInicio = new Date(semanaInicio);
+    semanaAnteriorInicio.setDate(semanaAnteriorInicio.getDate() - 7);
+
+    const mesInicio = new Date(refDate.getFullYear(), refDate.getMonth(), 1);
+    const mesFin = new Date(refDate.getFullYear(), refDate.getMonth() + 1, 1);
+
+    const ventasHoy = ventas.filter((v) => {
+      const f = new Date(v.fecha);
+      return !Number.isNaN(f.getTime()) && f >= diaInicio && f < diaFin;
+    });
+    const ventasSemana = ventas.filter((v) => {
+      const f = new Date(v.fecha);
+      return !Number.isNaN(f.getTime()) && f >= semanaInicio && f < diaFin;
+    });
+    const ventasMes = ventas.filter((v) => {
+      const f = new Date(v.fecha);
+      return !Number.isNaN(f.getTime()) && f >= mesInicio && f < mesFin;
+    });
 
     const sumHoy = ventasHoy.reduce((s, v) => s + v.monto, 0);
     const sumSemana = ventasSemana.reduce((s, v) => s + v.monto, 0);
     const sumMes = ventasMes.reduce((s, v) => s + v.monto, 0);
 
-    // Avance semanal vs semana anterior
-    const semanaAnterior = new Date(semana);
-    semanaAnterior.setDate(semanaAnterior.getDate() - 7);
     const sumSemanaAnterior = ventas
       .filter((v) => {
         const f = new Date(v.fecha);
-        return f >= semanaAnterior && f < semana;
+        return !Number.isNaN(f.getTime()) && f >= semanaAnteriorInicio && f < semanaInicio;
       })
       .reduce((s, v) => s + v.monto, 0);
     const avance = sumSemanaAnterior > 0
@@ -92,20 +124,34 @@ import { IndustrialToast } from "../core/industrial-ui.js";
       sumSemana,
       avance,
       sumMes,
+      countMes: ventasMes.length,
+      refDate,
+      isFallback,
     };
   }
 
   function renderKPIs(ventas) {
     const kpis = calcularKPIs(ventas);
+    const refFechaTexto = kpis.refDate.toLocaleDateString("es-PE");
+    const refMesTexto = kpis.refDate.toLocaleString("es-PE", { month: "long", year: "numeric" });
+
     if (ventasHoyEl) ventasHoyEl.textContent = AppCore.formatCurrency(kpis.sumHoy);
-    if (ventasHoyHintEl) ventasHoyHintEl.textContent = `${kpis.countHoy} transaccione${kpis.countHoy === 1 ? "" : "s"}`;
+    if (ventasHoyHintEl) {
+      const base = `${kpis.countHoy} transaccione${kpis.countHoy === 1 ? "" : "s"}`;
+      ventasHoyHintEl.textContent = kpis.isFallback ? `${base} (últ. jornada: ${refFechaTexto})` : base;
+    }
     if (ventasSemanaEl) ventasSemanaEl.textContent = AppCore.formatCurrency(kpis.sumSemana);
     if (ventasSemanaHintEl) {
       const signo = kpis.avance >= 0 ? "+" : "";
-      ventasSemanaHintEl.textContent = `${signo}${kpis.avance.toFixed(1)}% de avance`;
+      const base = `${signo}${kpis.avance.toFixed(1)}% de avance`;
+      ventasSemanaHintEl.textContent = kpis.isFallback ? `${base} (al ${refFechaTexto})` : base;
     }
     if (ventasMesEl) ventasMesEl.textContent = AppCore.formatCurrency(kpis.sumMes);
-    if (ventasMesHintEl) ventasMesHintEl.textContent = "Progreso de metas de facturación";
+    if (ventasMesHintEl) {
+      ventasMesHintEl.textContent = kpis.countMes > 0
+        ? `${refMesTexto} · ${kpis.countMes} transaccione${kpis.countMes === 1 ? "" : "s"}`
+        : "Progreso de metas de facturación";
+    }
   }
 
   // ---------------------------------------------------------------
@@ -117,22 +163,27 @@ import { IndustrialToast } from "../core/industrial-ui.js";
     const metodo = filterMetodo?.value || "todos";
     const estado = filterEstado?.value || "todos";
 
-    const now = new Date();
-    const hoy = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const ventas = getVentas();
+    const { refDate } = getReferenceDate(ventas);
+    const hoy = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+    const finDia = new Date(hoy);
+    finDia.setDate(finDia.getDate() + 1);
     const semana = new Date(hoy);
-    semana.setDate(semana.getDate() - 7);
-    const mes = new Date(now.getFullYear(), now.getMonth(), 1);
+    semana.setDate(semana.getDate() - 6);
+    const mes = new Date(refDate.getFullYear(), refDate.getMonth(), 1);
+    const finMes = new Date(refDate.getFullYear(), refDate.getMonth() + 1, 1);
 
-    return getVentas().filter((v) => {
+    return ventas.filter((v) => {
       if (term) {
         const hay = `${v.id} ${v.cliente} ${v.producto}`.toLowerCase();
         if (!hay.includes(term)) return false;
       }
       if (fecha !== "todos") {
         const f = new Date(v.fecha);
-        if (fecha === "hoy" && f < hoy) return false;
-        if (fecha === "semana" && f < semana) return false;
-        if (fecha === "mes" && f < mes) return false;
+        if (Number.isNaN(f.getTime())) return false;
+        if (fecha === "hoy" && (f < hoy || f >= finDia)) return false;
+        if (fecha === "semana" && (f < semana || f >= finDia)) return false;
+        if (fecha === "mes" && (f < mes || f >= finMes)) return false;
       }
       if (metodo !== "todos" && v.metodoPago !== metodo) return false;
       if (estado !== "todos" && v.estado !== estado) return false;
@@ -205,7 +256,7 @@ import { IndustrialToast } from "../core/industrial-ui.js";
     const cantidad = parseInt(formData.get("cantidad"), 10);
     const motivo = (formData.get("motivo") || "Venta").trim();
 
-    const producto = appData.productos.find((p) => p.id === productoId);
+    const producto = appData.productos.find((p) => String(p.id) === String(productoId));
     const error = Validations.firstError([
       [Boolean(producto), "Selecciona un producto válido."],
       [Validations.isPositiveInt(formData.get("cantidad")), "La cantidad debe ser un número entero mayor a 0."],
@@ -221,6 +272,7 @@ import { IndustrialToast } from "../core/industrial-ui.js";
 
     producto.stock = (Number(producto.stock) || 0) - cantidad;
 
+    const currentUser = authService.getCurrentUser();
     appData.movimientos.push({
       id: AppCore.generateId(),
       fecha: new Date().toISOString(),
@@ -228,7 +280,7 @@ import { IndustrialToast } from "../core/industrial-ui.js";
       productoId,
       cantidad,
       motivo: motivo || "Venta",
-      usuario: "Admin",
+      usuario: currentUser?.usuario || currentUser?.nombre || "Administrador",
     });
 
     AppCore.saveAppData(appData);
@@ -252,9 +304,10 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   btnCancelarVenta?.addEventListener("click", closeModal);
 
   document.addEventListener("dataUpdated", () => {
-    appData = AppCore.loadAppData();
+    appData = AppCore.getStoredAppData();
     renderKPIs(getVentas());
     renderTabla();
+    populateProductos();
   });
 
   // ---------------------------------------------------------------

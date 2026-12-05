@@ -788,10 +788,14 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 
   function loadConfig() {
     const config = appData.configuracion || {};
-    document.getElementById("inputNombreEmpresa").value = config.nombreEmpresa || "";
-    document.getElementById("inputRuc").value = config.ruc || "";
-    document.getElementById("inputDireccionEmpresa").value = config.direccion || "";
-    document.getElementById("inputTelefonoEmpresa").value = config.telefono || "";
+    if (document.getElementById("inputNombreEmpresa")) document.getElementById("inputNombreEmpresa").value = config.nombreEmpresa || "";
+    if (document.getElementById("inputRuc")) document.getElementById("inputRuc").value = config.ruc || "";
+    if (document.getElementById("inputDireccionEmpresa")) document.getElementById("inputDireccionEmpresa").value = config.direccion || "";
+    if (document.getElementById("inputTelefonoEmpresa")) document.getElementById("inputTelefonoEmpresa").value = config.telefono || "";
+    if (config.monedaBase && document.getElementById("inputMonedaBase")) document.getElementById("inputMonedaBase").value = config.monedaBase;
+    if (config.iva && document.getElementById("inputIva")) document.getElementById("inputIva").value = config.iva;
+    if (config.stockMinimoGlobal && document.getElementById("inputStockMinimoGlobal")) document.getElementById("inputStockMinimoGlobal").value = config.stockMinimoGlobal;
+    if (config.formatoSku && document.getElementById("inputFormatoSku")) document.getElementById("inputFormatoSku").value = config.formatoSku;
   }
 
   btnGuardarCambios?.addEventListener("click", () => {

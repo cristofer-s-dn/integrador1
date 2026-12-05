@@ -98,8 +98,7 @@ export class AppCore {
     };
   }
 
-  static loadAppData() {
-    this._hydrateFromDatabase();
+  static getStoredAppData() {
     const stored = StorageService.getItem(this.STORAGE_KEY, null);
     if (stored && typeof stored === "object") {
       const initial = this.getInitialData();
@@ -113,6 +112,11 @@ export class AppCore {
       };
     }
     return this.getInitialData();
+  }
+
+  static loadAppData() {
+    this._hydrateFromDatabase();
+    return this.getStoredAppData();
   }
 
   static saveAppData(data) {
@@ -140,7 +144,7 @@ export class AppCore {
     }
   }
 
-  // Carga los datos desde la base de datos y recarga la página si cambiaron
+  // Carga los datos desde la base de datos y notifica a los módulos si cambiaron
   static async _hydrateFromDatabase() {
     if (AppCore._hydrating) return;
     AppCore._hydrating = true;
@@ -154,10 +158,12 @@ export class AppCore {
       data.configuracion = current?.configuracion || data.configuracion || {};
       if (JSON.stringify(current) !== JSON.stringify(data)) {
         StorageService.setItem(this.STORAGE_KEY, data);
-        window.location.reload();
+        document.dispatchEvent(new CustomEvent("dataUpdated", { detail: { fromSync: true } }));
       }
     } catch (err) {
       console.warn("No se pudo cargar desde la base de datos:", err);
+    } finally {
+      AppCore._hydrating = false;
     }
   }
 

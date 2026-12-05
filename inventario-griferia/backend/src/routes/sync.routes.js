@@ -17,8 +17,9 @@ router.get("/", async (req, res) => {
     const clis = await pool.query("SELECT id_cliente AS id, nombre, contacto, telefono, correo AS email, direccion FROM clientes ORDER BY id_cliente");
     const movs = await pool.query(`
       SELECT m.id_movimiento AS id, m.fecha_hora AS fecha, t.nombre_tipo AS tipo,
-             m.id_producto AS "productoId", m.cantidad, mo.nombre_motivo AS motivo,
-             COALESCE(u.nombres, 'Admin') AS usuario
+             m.id_producto AS "productoId", m.cantidad,
+             COALESCE(mo.nombre_motivo, NULLIF(m.observacion, '')) AS motivo,
+             COALESCE(u.nombres, 'Administrador') AS usuario
       FROM movimientos m
       LEFT JOIN tipo_movimiento t ON t.id_tipo_movimiento = m.id_tipo_movimiento
       LEFT JOIN motivo_movimiento mo ON mo.id_motivo = m.id_motivo

@@ -39,7 +39,9 @@ export const Validations = {
 
   /** Teléfono: 7 a 15 dígitos, permite +, espacios y guiones. */
   isPhone(value) {
-    return /^\+?[0-9\s-]{6}$/.test((value || "").trim()) && (value || "").replace(/\D/g, "").length >= 7;
+    const trimmed = (value || "").trim();
+    const digits = trimmed.replace(/\D/g, "").length;
+    return /^\+?[0-9\s-]{7,20}$/.test(trimmed) && digits >= 7 && digits <= 15;
   },
 
   /** DNI peruano: exactamente 8 dígitos numéricos. */

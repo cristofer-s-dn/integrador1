@@ -40,7 +40,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 
     tbody.innerHTML = appData.categorias
       .map((c) => {
-        const count = appData.productos.filter((p) => p.categoriaId === c.id).length;
+        const count = appData.productos.filter((p) => String(p.categoriaId) === String(c.id)).length;
         return `
           <tr>
             <td class="text-center font-mono font-semibold text-muted">${c.id}</td>
@@ -160,6 +160,11 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
   btnNuevaCategoria?.addEventListener("click", () => openModal());
   modalCategoriaCerrar?.addEventListener("click", closeModal);
   btnCancelarCategoria?.addEventListener("click", closeModal);
+
+  document.addEventListener("dataUpdated", () => {
+    appData = AppCore.getStoredAppData();
+    renderCategorias();
+  });
 
   renderCategorias();
 })();

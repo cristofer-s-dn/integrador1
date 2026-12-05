@@ -1,5 +1,6 @@
 import { AppCore } from "../core/app-core.js";
 import { LayoutManager } from "../core/layout.js";
+import { AuthService } from "../auth/auth-core.js";
 import { ActionSheet } from "../core/action-sheet.js";
 import { Validations } from "../core/validations.js";
 import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
@@ -7,6 +8,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 (function initMovimientosModule() {
   const appCore = new AppCore();
   const layoutManager = new LayoutManager();
+  const authService = new AuthService();
   const actionSheet = new ActionSheet();
 
   appCore.initAuthGuard();
@@ -50,7 +52,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 
     tbody.innerHTML = movimientos
       .map((m) => {
-        const producto = appData.productos.find((p) => p.id === m.productoId);
+        const producto = appData.productos.find((p) => String(p.id) === String(m.productoId));
         const tipoClass = m.tipo === "entrada" ? "badge--success" : "badge--danger";
         const tipoLabel = m.tipo === "entrada" ? "Entrada" : "Salida";
         return `
@@ -89,7 +91,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
     const cantidad = parseInt(formData.get("cantidad"), 10);
     const motivo = (formData.get("motivo") || "").trim();
 
-    const producto = appData.productos.find((p) => p.id === productoId);
+    const producto = appData.productos.find((p) => String(p.id) === String(productoId));
     const movimientoError = Validations.firstError([
       [Validations.required(tipo) && (tipo === "entrada" || tipo === "salida"), "Selecciona un tipo de movimiento válido."],
       [Boolean(producto), "Selecciona un producto válido."],
@@ -111,6 +113,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
       producto.stock = (Number(producto.stock) || 0) - cantidad;
     }
 
+    const currentUser = authService.getCurrentUser();
     appData.movimientos.push({
       id: AppCore.generateId(),
       fecha: new Date().toISOString(),
@@ -118,7 +121,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
       productoId,
       cantidad,
       motivo,
-      usuario: "Admin",
+      usuario: currentUser?.usuario || currentUser?.nombre || "Administrador",
     });
 
     AppCore.saveAppData(appData);
@@ -187,6 +190,12 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
   btnNuevoMovimiento?.addEventListener("click", openModal);
   modalMovimientoCerrar?.addEventListener("click", closeModal);
   btnCancelarMovimiento?.addEventListener("click", closeModal);
+
+  document.addEventListener("dataUpdated", () => {
+    appData = AppCore.getStoredAppData();
+    renderMovimientos();
+    populateProductos();
+  });
 
   renderMovimientos();
   populateProductos();

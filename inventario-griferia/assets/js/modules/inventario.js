@@ -1,5 +1,6 @@
 import { AppCore } from "../core/app-core.js";
 import { LayoutManager } from "../core/layout.js";
+import { AuthService } from "../auth/auth-core.js";
 import { ActionSheet } from "../core/action-sheet.js";
 import { Validations } from "../core/validations.js";
 import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
@@ -7,6 +8,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 (function initInventarioModule() {
   const appCore = new AppCore();
   const layoutManager = new LayoutManager();
+  const authService = new AuthService();
   const actionSheet = new ActionSheet();
 
   appCore.initAuthGuard();
@@ -72,7 +74,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 
     let filtered = [...appData.productos];
 
-    if (categoriaFilter) filtered = filtered.filter((p) => p.categoriaId === categoriaFilter);
+    if (categoriaFilter) filtered = filtered.filter((p) => String(p.categoriaId) === String(categoriaFilter));
     if (estadoFilter) filtered = filtered.filter((p) => AppCore.getEstadoProducto(p) === estadoFilter);
     if (search) {
       filtered = filtered.filter(
@@ -96,7 +98,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
     tbody.innerHTML = filtered
       .map((p) => {
         const estado = AppCore.getEstadoProducto(p);
-        const categoria = appData.categorias.find((c) => c.id === p.categoriaId);
+        const categoria = appData.categorias.find((c) => String(c.id) === String(p.categoriaId));
         const badgeClass = AppCore.getEstadoBadgeClass(estado);
         const badgeLabel = AppCore.getEstadoLabel(estado);
         const precioCompraNum = Number(p.precio_compra ?? p.precioCompra ?? 0);
@@ -307,6 +309,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
       producto.stock = stockAnterior - cantidad;
     }
 
+    const currentUser = authService.getCurrentUser();
     appData.movimientos.push({
       id: AppCore.generateId(),
       fecha: new Date().toISOString(),
@@ -314,7 +317,7 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
       productoId: producto.id,
       cantidad,
       motivo,
-      usuario: "Admin",
+      usuario: currentUser?.usuario || currentUser?.nombre || "Administrador",
     });
 
     AppCore.saveAppData(appData);
@@ -410,6 +413,12 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
       searchInventario.value = e.detail.term || "";
       renderInventario();
     }
+  });
+
+  document.addEventListener("dataUpdated", () => {
+    appData = AppCore.getStoredAppData();
+    populateSelects();
+    renderInventario();
   });
 
   populateSelects();

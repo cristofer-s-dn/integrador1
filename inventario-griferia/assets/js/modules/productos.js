@@ -61,8 +61,8 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 
     tbody.innerHTML = appData.productos
       .map((p) => {
-        const categoria = appData.categorias.find((c) => c.id === p.categoriaId);
-        const proveedor = appData.proveedores.find((pr) => pr.id === p.proveedorId);
+        const categoria = appData.categorias.find((c) => String(c.id) === String(p.categoriaId));
+        const proveedor = appData.proveedores.find((pr) => String(pr.id) === String(p.proveedorId));
         const precioCompraNum = Number(p.precio_compra ?? p.precioCompra ?? 0);
         const precioVentaNum = Number(p.precio ?? p.precio_venta ?? p.precioVenta ?? 0);
         const stockNum = Number(p.stock ?? 0);
@@ -279,6 +279,12 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
   btnNuevoProducto?.addEventListener("click", () => openProductModal());
   modalProductoCerrar?.addEventListener("click", closeProductModal);
   btnCancelarProducto?.addEventListener("click", closeProductModal);
+
+  document.addEventListener("dataUpdated", () => {
+    appData = AppCore.getStoredAppData();
+    populateSelects();
+    renderProductos();
+  });
 
   populateSelects();
   renderProductos();

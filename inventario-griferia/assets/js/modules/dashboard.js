@@ -29,9 +29,7 @@ import { LayoutManager } from "../core/layout.js";
       .reduce((sum, m) => sum + (Number(m.cantidad) || 0), 0);
 
     const stockBajo = appData.productos.filter((p) => {
-      const stock = Number(p.stock) || 0;
-      const min = Number(p.stockMinimo) || 5;
-      return stock > 0 && stock <= min;
+      return AppCore.getEstadoProducto(p) !== "disponible";
     }).length;
 
     if (totalProductosEl) totalProductosEl.textContent = totalProductos.toString();
@@ -62,7 +60,7 @@ import { LayoutManager } from "../core/layout.js";
 
     movimientosRecientesTbody.innerHTML = recientes
       .map((m) => {
-        const producto = appData.productos.find((p) => p.id === m.productoId);
+        const producto = appData.productos.find((p) => String(p.id) === String(m.productoId));
         const tipoClass = m.tipo === "entrada" ? "badge--success" : "badge--danger";
         const tipoLabel = m.tipo === "entrada" ? "Entrada" : "Salida";
         return `
@@ -172,7 +170,7 @@ import { LayoutManager } from "../core/layout.js";
   }
 
   document.addEventListener("dataUpdated", () => {
-    appData = AppCore.loadAppData();
+    appData = AppCore.getStoredAppData();
     updateDashboard();
     renderAlertasReabastecimiento();
     buildVentasChart();

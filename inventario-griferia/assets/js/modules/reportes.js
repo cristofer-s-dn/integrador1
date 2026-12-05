@@ -12,6 +12,8 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   let appData = AppCore.loadAppData();
   AppCore.loadSampleDataIfEmpty(appData);
 
+  const filterFechaDesde = document.getElementById("filterFechaDesde");
+  const filterFechaHasta = document.getElementById("filterFechaHasta");
   const filterMarca = document.getElementById("filterMarca");
   const btnExportarExcel = document.getElementById("btnExportarExcel");
   const btnExportarPDF = document.getElementById("btnExportarPDF");
@@ -20,17 +22,94 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   let chartInventarioInstance = null;
   let tipoReporteActual = "ventas";
 
+  function getProductPrice(producto) {
+    return Number(producto?.precio ?? producto?.precio_venta ?? producto?.precioVenta ?? 0);
+  }
+
+  function formatISODate(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function initDateDefaults() {
+    if (!filterFechaDesde || !filterFechaHasta) return;
+    if (filterFechaDesde.value && filterFechaHasta.value) return;
+
+    const fechas = (appData.movimientos || [])
+      .map((m) => new Date(m.fecha))
+      .filter((d) => !Number.isNaN(d.getTime()))
+      .sort((a, b) => a - b);
+
+    const hoy = new Date();
+    if (fechas.length > 0) {
+      const minDate = fechas[0];
+      const maxDate = fechas[fechas.length - 1] > hoy ? fechas[fechas.length - 1] : hoy;
+      if (!filterFechaDesde.value) filterFechaDesde.value = formatISODate(minDate);
+      if (!filterFechaHasta.value) filterFechaHasta.value = formatISODate(maxDate);
+    } else {
+      const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      if (!filterFechaDesde.value) filterFechaDesde.value = formatISODate(inicioMes);
+      if (!filterFechaHasta.value) filterFechaHasta.value = formatISODate(hoy);
+    }
+  }
+
+  function updatePeriodoLabels() {
+    const desde = filterFechaDesde?.value;
+    const hasta = filterFechaHasta?.value;
+    const texto = desde && hasta
+      ? `Período del reporte: ${AppCore.formatDate(desde + "T00:00:00")} al ${AppCore.formatDate(hasta + "T00:00:00")}`
+      : "Período del reporte: Todos los registros";
+    document.querySelectorAll(".reportes-preview__periodo").forEach((el) => {
+      el.textContent = texto;
+    });
+  }
+
+  function getFilteredProductos() {
+    const catId = filterMarca?.value || "todas";
+    const productos = appData.productos || [];
+    if (catId === "todas") return productos;
+    return productos.filter((p) => String(p.categoriaId) === String(catId));
+  }
+
+  function getFilteredMovimientos(tipo = null) {
+    const desdeStr = filterFechaDesde?.value;
+    const hastaStr = filterFechaHasta?.value;
+    const catId = filterMarca?.value || "todas";
+
+    const desde = desdeStr ? new Date(`${desdeStr}T00:00:00`) : null;
+    const hasta = hastaStr ? new Date(`${hastaStr}T23:59:59.999`) : null;
+    const productosPermitidos = catId === "todas"
+      ? null
+      : new Set((appData.productos || []).filter((p) => String(p.categoriaId) === String(catId)).map((p) => String(p.id)));
+
+    return (appData.movimientos || []).filter((mv) => {
+      if (tipo && mv.tipo !== tipo) return false;
+      if (productosPermitidos && !productosPermitidos.has(String(mv.productoId))) return false;
+      const f = new Date(mv.fecha);
+      if (Number.isNaN(f.getTime())) return false;
+      if (desde && f < desde) return false;
+      if (hasta && f > hasta) return false;
+      return true;
+    });
+  }
+
   // ---------------------------------------------------------------
-  // Poblado de marcas en el filtro
+  // Poblado de categorías en el filtro
   // ---------------------------------------------------------------
   function populateMarcas() {
     if (!filterMarca) return;
+    const prev = filterMarca.value || "todas";
     const categorias = appData.categorias || [];
     filterMarca.innerHTML =
       '<option value="todas">Todas</option>' +
       categorias
         .map((c) => `<option value="${c.id}">${c.nombre}</option>`)
         .join("");
+    if ([...filterMarca.options].some((o) => o.value === prev)) {
+      filterMarca.value = prev;
+    }
   }
 
   // ---------------------------------------------------------------
@@ -77,27 +156,26 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   // REPORTE DE VENTAS
   // ---------------------------------------------------------------
   function getDatosGraficoVentas() {
-    const now = new Date();
+    const movs = getFilteredMovimientos("salida");
+    const hastaRef = filterFechaHasta?.value ? new Date(`${filterFechaHasta.value}T00:00:00`) : new Date();
     const meses = [];
     const labels = [];
 
     for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const d = new Date(hastaRef.getFullYear(), hastaRef.getMonth() - i, 1);
       meses.push({ year: d.getFullYear(), month: d.getMonth() });
       labels.push(d.toLocaleString("es-ES", { month: "short" }).replace(".", ""));
     }
 
     const valores = meses.map((m) =>
-      appData.movimientos
+      movs
         .filter((mv) => {
-          if (mv.tipo !== "salida") return false;
           const d = new Date(mv.fecha);
           return d.getFullYear() === m.year && d.getMonth() === m.month;
         })
         .reduce((sum, mv) => {
-          const producto = appData.productos.find((p) => p.id === mv.productoId);
-          const precio = Number(producto?.precio) || 0;
-          return sum + (Number(mv.cantidad) || 0) * precio;
+          const producto = (appData.productos || []).find((p) => String(p.id) === String(mv.productoId));
+          return sum + (Number(mv.cantidad) || 0) * getProductPrice(producto);
         }, 0)
     );
 
@@ -105,22 +183,23 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   }
 
   function getDatosTablaVentas() {
-    const categorias = appData.categorias || [];
-    const productos = appData.productos || [];
-    const movimientos = appData.movimientos || [];
+    const catFiltro = filterMarca?.value || "todas";
+    const categorias = (appData.categorias || []).filter(
+      (c) => catFiltro === "todas" || String(c.id) === String(catFiltro)
+    );
+    const productos = getFilteredProductos();
+    const movimientos = getFilteredMovimientos("salida");
 
     const datos = categorias.map((cat) => {
-      const productosCat = productos.filter((p) => p.categoriaId === cat.id);
+      const productosCat = productos.filter((p) => String(p.categoriaId) === String(cat.id));
       const movimientosCat = movimientos.filter((mv) => {
-        if (mv.tipo !== "salida") return false;
-        return productosCat.some((p) => p.id === mv.productoId);
+        return productosCat.some((p) => String(p.id) === String(mv.productoId));
       });
 
       const unidades = movimientosCat.reduce((sum, mv) => sum + (Number(mv.cantidad) || 0), 0);
       const ingreso = movimientosCat.reduce((sum, mv) => {
-        const producto = productos.find((p) => p.id === mv.productoId);
-        const precio = Number(producto?.precio) || 0;
-        return sum + (Number(mv.cantidad) || 0) * precio;
+        const producto = productos.find((p) => String(p.id) === String(mv.productoId));
+        return sum + (Number(mv.cantidad) || 0) * getProductPrice(producto);
       }, 0);
 
       return { categoria: cat.nombre, unidades, ingreso, porcentaje: 0 };
@@ -208,11 +287,11 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   // REPORTE DE INVENTARIO
   // ---------------------------------------------------------------
   function getDatosInventario() {
-    const productos = appData.productos || [];
+    const productos = getFilteredProductos();
     const categorias = appData.categorias || [];
 
     const valorTotal = productos.reduce((sum, p) => {
-      const precio = Number(p.precio) || 0;
+      const precio = getProductPrice(p);
       const stock = Number(p.stock) || 0;
       return sum + precio * stock;
     }, 0);
@@ -227,9 +306,9 @@ import { IndustrialToast } from "../core/industrial-ui.js";
 
     // Valor por categoría para el gráfico de dona
     const valorPorCategoria = categorias.map((cat) => {
-      const productosCat = productos.filter((p) => p.categoriaId === cat.id);
+      const productosCat = productos.filter((p) => String(p.categoriaId) === String(cat.id));
       const valor = productosCat.reduce((sum, p) => {
-        const precio = Number(p.precio) || 0;
+        const precio = getProductPrice(p);
         const stock = Number(p.stock) || 0;
         return sum + precio * stock;
       }, 0);
@@ -240,12 +319,12 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   }
 
   function getTablaInventario() {
-    const productos = appData.productos || [];
+    const productos = getFilteredProductos();
     const categorias = appData.categorias || [];
 
     return productos.map((p) => {
-      const categoria = categorias.find((c) => c.id === p.categoriaId);
-      const precio = Number(p.precio) || 0;
+      const categoria = categorias.find((c) => String(c.id) === String(p.categoriaId));
+      const precio = getProductPrice(p);
       const stock = Number(p.stock) || 0;
       const min = Number(p.stockMinimo) || 5;
       const valorizacion = precio * stock;
@@ -377,12 +456,16 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   // ---------------------------------------------------------------
   // REPORTE DE MOVIMIENTOS
   // ---------------------------------------------------------------
+  function getDatosMovimientos() {
+    return [...getFilteredMovimientos()]
+      .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+  }
+
   function renderMovimientos() {
     const tbody = document.getElementById("reportesTableBodyMovimientos");
     if (!tbody) return;
 
-    const movimientos = [...appData.movimientos]
-      .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    const movimientos = getDatosMovimientos();
 
     if (movimientos.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox empty-state__icon"></i><p class="empty-state__text">No hay movimientos registrados</p></div></td></tr>`;
@@ -390,9 +473,9 @@ import { IndustrialToast } from "../core/industrial-ui.js";
     }
 
     tbody.innerHTML = movimientos.map((m) => {
-      const producto = appData.productos.find((p) => p.id === m.productoId);
+      const producto = (appData.productos || []).find((p) => String(p.id) === String(m.productoId));
       const tipoClass = m.tipo === "entrada" ? "badge--success" : "badge--danger";
-      const tipoLabel = m.tipo === "entrada" ? "Entrada" : "Salida";
+      const tipoLabel = m.tipo === "entrada" ? "Entrada" : AppCore.capitalize(m.tipo || "Salida");
       return `
         <tr>
           <td class="text-center font-mono">${AppCore.formatDate(m.fecha)}</td>
@@ -400,7 +483,7 @@ import { IndustrialToast } from "../core/industrial-ui.js";
           <td class="text-left font-medium">${producto?.nombre || "N/A"}</td>
           <td class="text-right font-mono tabular-nums">${m.cantidad}</td>
           <td class="text-left">${m.motivo || "-"}</td>
-          <td class="text-left">${m.usuario || "Admin"}</td>
+          <td class="text-left">${m.usuario || "Administrador"}</td>
         </tr>`;
     }).join("");
   }
@@ -408,19 +491,17 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   // ---------------------------------------------------------------
   // REPORTE DE RANKING
   // ---------------------------------------------------------------
-  function renderRanking() {
-    const tbody = document.getElementById("reportesTableBodyRanking");
-    if (!tbody) return;
-
-    const productos = appData.productos || [];
+  function getDatosRanking() {
+    const productos = getFilteredProductos();
     const categorias = appData.categorias || [];
-    const movimientos = appData.movimientos.filter((m) => m.tipo === "salida");
+    const movimientos = getFilteredMovimientos("salida");
 
-    const ranking = productos.map((p) => {
-      const ventas = movimientos.filter((m) => m.productoId === p.id);
+    return productos.map((p) => {
+      const ventas = movimientos.filter((m) => String(m.productoId) === String(p.id));
       const unidades = ventas.reduce((sum, m) => sum + (Number(m.cantidad) || 0), 0);
-      const ingreso = ventas.reduce((sum, m) => sum + (Number(m.cantidad) || 0) * (Number(p.precio) || 0), 0);
-      const categoria = categorias.find((c) => c.id === p.categoriaId);
+      const precio = getProductPrice(p);
+      const ingreso = ventas.reduce((sum, m) => sum + (Number(m.cantidad) || 0) * precio, 0);
+      const categoria = categorias.find((c) => String(c.id) === String(p.categoriaId));
       return {
         codigo: p.codigo,
         nombre: p.nombre,
@@ -429,6 +510,13 @@ import { IndustrialToast } from "../core/industrial-ui.js";
         ingreso,
       };
     }).filter((p) => p.unidades > 0).sort((a, b) => b.unidades - a.unidades);
+  }
+
+  function renderRanking() {
+    const tbody = document.getElementById("reportesTableBodyRanking");
+    if (!tbody) return;
+
+    const ranking = getDatosRanking();
 
     if (ranking.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox empty-state__icon"></i><p class="empty-state__text">No hay datos para mostrar</p></div></td></tr>`;
@@ -453,16 +541,40 @@ import { IndustrialToast } from "../core/industrial-ui.js";
     let csv = "";
     if (tipoReporteActual === "ventas") {
       csv = "Categoría,Unidades Vendidas,Ingreso Estimado,Porcentaje\n";
-      getDatosTablaVentas().forEach((d) => { csv += `${d.categoria},${d.unidades},${d.ingreso},${d.porcentaje}%\n`; });
+      getDatosTablaVentas().forEach((d) => {
+        csv += `${AppCore.escapeCSV(d.categoria)},${d.unidades},${d.ingreso},${d.porcentaje}%\n`;
+      });
     } else if (tipoReporteActual === "inventario") {
       csv = "Código,Producto,Categoría,Stock,Costo Unitario,Valorización,Estado\n";
-      getTablaInventario().forEach((d) => { csv += `${d.codigo},${d.nombre},${d.categoria},${d.stock},${d.costoUnitario},${d.valorizacion},${d.estado}\n`; });
+      getTablaInventario().forEach((d) => {
+        csv += `${AppCore.escapeCSV(d.codigo)},${AppCore.escapeCSV(d.nombre)},${AppCore.escapeCSV(d.categoria)},${d.stock},${d.costoUnitario},${d.valorizacion},${AppCore.escapeCSV(d.estado)}\n`;
+      });
+    } else if (tipoReporteActual === "movimientos") {
+      csv = "Fecha,Tipo,Producto,Cantidad,Motivo,Usuario\n";
+      getDatosMovimientos().forEach((m) => {
+        const producto = (appData.productos || []).find((p) => String(p.id) === String(m.productoId));
+        csv += `${AppCore.escapeCSV(AppCore.formatDate(m.fecha))},${AppCore.escapeCSV(m.tipo)},${AppCore.escapeCSV(producto?.nombre || "N/A")},${m.cantidad || 0},${AppCore.escapeCSV(m.motivo || "-")},${AppCore.escapeCSV(m.usuario || "Administrador")}\n`;
+      });
+    } else if (tipoReporteActual === "ranking") {
+      csv = "Posición,Código,Producto,Categoría,Unidades Vendidas,Ingreso Total\n";
+      getDatosRanking().forEach((p, i) => {
+        csv += `${i + 1},${AppCore.escapeCSV(p.codigo)},${AppCore.escapeCSV(p.nombre)},${AppCore.escapeCSV(p.categoria)},${p.unidades},${p.ingreso}\n`;
+      });
     }
     AppCore.downloadCSV(csv, `reporte_${tipoReporteActual}.csv`);
+    IndustrialToast.success(`Reporte de ${tipoReporteActual} exportado a CSV correctamente.`);
   }
 
   function exportarPDF() {
-    IndustrialToast.info("La exportación a PDF estará disponible próximamente. Utilice 'Exportar Excel' para descargar los datos.");
+    window.print();
+  }
+
+  function renderVistaActual() {
+    updatePeriodoLabels();
+    if (tipoReporteActual === "ventas") renderVentas();
+    else if (tipoReporteActual === "inventario") renderInventario();
+    else if (tipoReporteActual === "movimientos") renderMovimientos();
+    else if (tipoReporteActual === "ranking") renderRanking();
   }
 
   // ---------------------------------------------------------------
@@ -470,20 +582,22 @@ import { IndustrialToast } from "../core/industrial-ui.js";
   // ---------------------------------------------------------------
   btnExportarExcel?.addEventListener("click", exportarExcel);
   btnExportarPDF?.addEventListener("click", exportarPDF);
+  filterFechaDesde?.addEventListener("change", renderVistaActual);
+  filterFechaHasta?.addEventListener("change", renderVistaActual);
+  filterMarca?.addEventListener("change", renderVistaActual);
 
   document.addEventListener("dataUpdated", () => {
-    appData = AppCore.loadAppData();
+    appData = AppCore.getStoredAppData();
     populateMarcas();
-    if (tipoReporteActual === "ventas") renderVentas();
-    else if (tipoReporteActual === "inventario") renderInventario();
-    else if (tipoReporteActual === "movimientos") renderMovimientos();
-    else if (tipoReporteActual === "ranking") renderRanking();
+    initDateDefaults();
+    renderVistaActual();
   });
 
   // ---------------------------------------------------------------
   // Inicialización
   // ---------------------------------------------------------------
   populateMarcas();
+  initDateDefaults();
   setupReporteCards();
-  renderVentas();
+  renderVistaActual();
 })();
