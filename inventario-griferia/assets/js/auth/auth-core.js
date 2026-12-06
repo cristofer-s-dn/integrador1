@@ -1,4 +1,5 @@
 import { StorageService } from "../core/storage-service.js";
+import { getCsrfToken } from "../core/csrf.js";
 
 /**
  * AuthService
@@ -112,7 +113,10 @@ export class AuthService {
     try {
       const resp = await fetch("/api/usuarios/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": await getCsrfToken(),
+        },
         body: JSON.stringify({ identificador, contrasena }),
       });
 

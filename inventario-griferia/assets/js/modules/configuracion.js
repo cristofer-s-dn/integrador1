@@ -2,6 +2,7 @@ import { AppCore } from "../core/app-core.js";
 import { LayoutManager } from "../core/layout.js";
 import { AuthService } from "../auth/auth-core.js";
 import { Validations } from "../core/validations.js";
+import { getCsrfToken } from "../core/csrf.js";
 import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
 
 (function initConfiguracionModule() {
@@ -288,9 +289,19 @@ import { IndustrialToast, IndustrialDialog } from "../core/industrial-ui.js";
   }
 
   async function apiUsuarios(url, opciones = {}) {
+    const method = (opciones.method || "GET").toUpperCase();
+    const headers = {
+      "Content-Type": "application/json",
+      ...opciones.headers,
+    };
+    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+      headers["X-CSRF-Token"] = await getCsrfToken();
+    }
+
     const resp = await fetch(url, {
-      headers: { "Content-Type": "application/json" },
       ...opciones,
+      method,
+      headers,
     });
     const body = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(body.error || `Error ${resp.status}`);

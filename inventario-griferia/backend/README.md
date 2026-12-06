@@ -53,6 +53,12 @@ Luego:
 - API: `http://localhost:3000/api/health`
 - Frontend: `http://localhost:3000/index.html`
 
+## Protección CSRF y CORS
+
+El frontend y la API se sirven desde el mismo origen, por lo que el backend no habilita CORS. Las páginas HTML servidas por Express reciben un token CSRF ligado a una cookie `HttpOnly` con `SameSite=Lax`; las peticiones `POST`, `PUT`, `PATCH` y `DELETE` requieren ese token en el campo `csrf_token` o en la cabecera `X-CSRF-Token`. Las peticiones sin un token válido se rechazan con HTTP 403.
+
+Configura `CSRF_SECRET` en el archivo `.env` con un valor aleatorio de al menos 32 bytes y mantenlo estable entre instancias del backend. Si no se configura, se genera uno nuevo al iniciar el proceso y los tokens/cookies existentes dejarán de ser válidos al reiniciarlo.
+
 ## Endpoints principales
 
 | Recurso | GET | POST | PUT | DELETE |

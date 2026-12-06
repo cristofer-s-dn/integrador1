@@ -1,9 +1,10 @@
 const express = require("express");
 const helmet = require("helmet");
-const cors = require("cors");
+const fs = require("fs");
 const path = require("path");
 require("dotenv").config();
 
+const { createCsrfToken, csrfProtection } = require("./middleware/csrf");
 const categoriasRoutes = require("./routes/categorias.routes");
 const productosRoutes = require("./routes/productos.routes");
 const proveedoresRoutes = require("./routes/proveedores.routes");
@@ -36,11 +37,51 @@ app.use(
   })
 );
 
-app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
-// Servir el frontend estático (carpeta del proyecto, un nivel arriba de backend)
-app.use(express.static(path.join(__dirname, "..", "..")));
+app.get("/api/csrf-token", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ csrfToken: createCsrfToken(req, res) });
+});
+
+app.use(csrfProtection);
+
+const frontendRoot = path.resolve(__dirname, "..", "..");
+
+// Inject a session-bound token into every HTML form that submits with POST.
+app.get(/\.html$/i, (req, res, next) => {
+  let requestedPath;
+  try {
+    requestedPath = decodeURIComponent(req.path);
+  } catch (err) {
+    return res.status(400).type("text/plain").send("Invalid path");
+  }
+
+  const filePath = path.resolve(frontendRoot, `.${requestedPath}`);
+  const relativePath = path.relative(frontendRoot, filePath);
+  if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
+    return res.status(403).type("text/plain").send("Forbidden");
+  }
+
+  fs.readFile(filePath, "utf8", (err, html) => {
+    if (err) {
+      if (err.code === "ENOENT" || err.code === "EISDIR") return next();
+      return next(err);
+    }
+
+    const csrfToken = createCsrfToken(req, res);
+    const protectedHtml = html.replace(
+      /(<form\b(?=[^>]*\bmethod\s*=\s*(?:"post"|'post'|post(?:\s|>)))[^>]*>)/gi,
+      (formTag) => `${formTag}\n<input type="hidden" name="csrf_token" value="${csrfToken}">`
+    );
+    res.set("Cache-Control", "no-store");
+    res.type("html").send(protectedHtml);
+  });
+});
+
+// Serve the frontend (project directory, one level above backend).
+app.use(express.static(frontendRoot));
 
 // Rutas API
 app.use("/api/categorias", categoriasRoutes);

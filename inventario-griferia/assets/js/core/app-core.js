@@ -1,5 +1,6 @@
 import { StorageService } from "./storage-service.js";
 import { AuthService } from "../auth/auth-core.js";
+import { getCsrfToken } from "./csrf.js";
 // Guardián de validación en tiempo real (input/paste/keydown) para todos los formularios
 import "./input-guard.js";
 
@@ -130,7 +131,10 @@ export class AppCore {
     try {
       await fetch("/api/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": await getCsrfToken(),
+        },
         body: JSON.stringify({
           categorias: data.categorias || [],
           proveedores: data.proveedores || [],
